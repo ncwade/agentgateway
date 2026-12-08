@@ -2377,6 +2377,11 @@ type BackendAI struct {
 	// +optional
 	FinalTransformations []FieldTransformation `json:"finalTransformations,omitempty"`
 
+	// Flattens namespaced functions on native Responses requests to Bedrock Mantle.
+	// Defaults to false. Attach the policy to an HTTPRoute to scope it to that route.
+	// +optional
+	FlattenMantleNamespaceTools *bool `json:"flattenMantleNamespaceTools,omitempty"`
+
 	// Maps friendly model names to actual provider model names.
 	// Example: `{"fast": "gpt-3.5-turbo", "smart": "gpt-4-turbo"}`.
 	// Note: This field is only applicable when using the agentgateway data plane.

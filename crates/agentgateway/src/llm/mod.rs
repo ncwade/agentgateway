@@ -399,7 +399,7 @@ fn render_openai_completions(
 				namespaces,
 			} = conversion::openai_compat::from_responses::translate_request(&req)?;
 			if !namespaces.is_empty() {
-				provider_state = Some(ProviderState::OpenAICompletions {
+				provider_state = Some(ProviderState::OpenAINamespaces {
 					namespaces: Arc::new(namespaces),
 				});
 			}
@@ -677,7 +677,14 @@ impl ChatTranslation {
 				))),
 			},
 			ChatFormat::OpenAIResponses => match self.input {
-				InputFormat::Responses => AIProvider::parse_response::<types::responses::Response>(bytes),
+				InputFormat::Responses => {
+					let mut resp: types::responses::Response =
+						serde_json::from_slice(bytes).map_err(logged_response_parsing(bytes))?;
+					if let Some(ns) = ctx.namespaces {
+						ns.restore_native_response(&mut resp);
+					}
+					Ok(Box::new(resp))
+				},
 				InputFormat::Messages => conversion::responses::from_messages::translate_response(bytes),
 				_ => Err(AIError::UnsupportedConversion(strng::format!(
 					"from {:?} to {:?}",
@@ -766,6 +773,7 @@ impl ChatTranslation {
 						ctx.buffer_limit,
 						ctx.logger,
 						ctx.log_content,
+						ctx.namespaces,
 					)
 				}),
 				InputFormat::Messages => resp.map(|b| {
@@ -1889,6 +1897,7 @@ impl AIProvider {
 				tokenize,
 				log,
 				catalog,
+				false,
 				types::ChatRequest::Completions,
 			)
 			.await
@@ -1919,6 +1928,7 @@ impl AIProvider {
 				tokenize,
 				log,
 				catalog,
+				false,
 				types::ChatRequest::Messages,
 			)
 			.await
@@ -1955,6 +1965,7 @@ impl AIProvider {
 				tokenize,
 				log,
 				catalog,
+				false,
 				|req| types::ChatRequest::Gemini(req.inner),
 			)
 			.await
@@ -2100,6 +2111,7 @@ impl AIProvider {
 			.await
 	}
 
+	#[allow(clippy::too_many_arguments)]
 	pub async fn process_responses_request(
 		&self,
 		backend_info: &crate::http::auth::BackendInfo,
@@ -2108,6 +2120,7 @@ impl AIProvider {
 		tokenize: bool,
 		log: &mut Option<&mut RequestLog>,
 		catalog: agent_llm::model_catalog::Catalog<'_>,
+		has_host_override: bool,
 	) -> Result<RequestResult, AIError> {
 		let (mut parts, managed_body, mut req) = self
 			.read_body_and_default_model::<types::responses::Request>(policies, req, log)
@@ -2120,6 +2133,15 @@ impl AIProvider {
 			parts.headers.remove("session_id");
 		}
 
+		let flatten_namespace_tools = policies.and_then(|p| p.flatten_mantle_namespace_tools)
+			== Some(true)
+			&& match self {
+				AIProvider::Bedrock(p) if !has_host_override => {
+					p.resolve_endpoint(RouteType::Responses, req.model.as_deref(), catalog)
+						== bedrock::BedrockEndpoint::Mantle
+				},
+				_ => is_bedrock_mantle(&backend_info.call_target),
+			};
 		self
 			.process_chat_request(
 				backend_info,
@@ -2131,6 +2153,7 @@ impl AIProvider {
 				tokenize,
 				log,
 				catalog,
+				flatten_namespace_tools,
 				types::ChatRequest::Responses,
 			)
 			.await
@@ -2576,6 +2599,7 @@ impl AIProvider {
 		tokenize: bool,
 		log: &mut Option<&mut RequestLog>,
 		catalog: agent_llm::model_catalog::Catalog<'_>,
+		flatten_namespace_tools: bool,
 		chat_request: F,
 	) -> Result<RequestResult, AIError>
 	where
@@ -2623,13 +2647,28 @@ impl AIProvider {
 			},
 		)?;
 		llm_info.provider_state = rendered.provider_state;
-		// Couldn't find a better place to apply it, needs to be after rendered. but before generating the request.
-		let body = match policies {
+		let mut body = match policies {
 			Some(p) => p.apply_final_transformations(rendered.body, log)?,
 			None => rendered.body,
 		};
 		if rendered.needs_fast_mode_beta {
 			anthropic::append_beta_header(&mut parts.headers, anthropic::FAST_MODE_BETA);
+		}
+		if flatten_namespace_tools && chat_translation.output == ChatFormat::OpenAIResponses {
+			let limit = parts
+				.extensions
+				.get::<http::BufferLimit>()
+				.map_or(DEFAULT_BUFFER_LIMIT, |l| l.0);
+			if let Some(ns) =
+				conversion::namespace_tools::NamespaceToolMap::rewrite_native_responses_body(
+					&mut body, limit,
+				)?
+				&& !ns.is_empty()
+			{
+				llm_info.provider_state = Some(ProviderState::OpenAINamespaces {
+					namespaces: Arc::new(ns),
+				});
+			}
 		}
 		parts.headers.remove(header::CONTENT_LENGTH);
 		managed_body.replace_bytes(body.into());
@@ -3790,12 +3829,37 @@ fn bedrock_tool_name_map(req: &LLMRequest) -> Option<&conversion::bedrock::Bedro
 	}
 }
 
+fn is_bedrock_mantle(target: &Target) -> bool {
+	let Target::Hostname(host, 443) = target else {
+		return false;
+	};
+	let host = host.trim_end_matches('.').to_ascii_lowercase();
+	let lbl = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+	if let Some(rest) = host.strip_prefix("bedrock-mantle.") {
+		return rest.strip_suffix(".api.aws").is_some_and(lbl);
+	}
+	let Some((ep, region)) = host
+		.strip_prefix("vpce-")
+		.and_then(|s| {
+			s.strip_suffix(".vpce.amazonaws.com.cn")
+				.or_else(|| s.strip_suffix(".vpce.amazonaws.com"))
+		})
+		.and_then(|s| s.split_once(".bedrock-mantle."))
+	else {
+		return false;
+	};
+	lbl(region)
+		&& ep
+			.split_once('.')
+			.map_or_else(|| lbl(ep), |(a, b)| lbl(a) && lbl(b))
+}
+
 fn namespace_tool_map(
 	req: &LLMRequest,
 ) -> Option<&Arc<conversion::namespace_tools::NamespaceToolMap>> {
 	match &req.provider_state {
 		Some(
-			ProviderState::Bedrock { namespaces, .. } | ProviderState::OpenAICompletions { namespaces },
+			ProviderState::Bedrock { namespaces, .. } | ProviderState::OpenAINamespaces { namespaces },
 		) => Some(namespaces),
 		_ => None,
 	}

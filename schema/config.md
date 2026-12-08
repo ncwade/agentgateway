@@ -315,6 +315,7 @@
 |`binds[].listeners[].routes[].policies.ai.overrides.*`|any||
 |`binds[].listeners[].routes[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`binds[].listeners[].routes[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`binds[].listeners[].routes[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`binds[].listeners[].routes[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`binds[].listeners[].routes[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`binds[].listeners[].routes[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -930,6 +931,7 @@
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.overrides.*`|any||
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`binds[].listeners[].routes[].backends[].ai.policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`binds[].listeners[].routes[].backends[].ai.policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -1140,6 +1142,7 @@
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.overrides.*`|any||
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`binds[].listeners[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -1312,6 +1315,7 @@
 |`binds[].listeners[].routes[].backends[].policies.ai.overrides.*`|any||
 |`binds[].listeners[].routes[].backends[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`binds[].listeners[].routes[].backends[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`binds[].listeners[].routes[].backends[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`binds[].listeners[].routes[].backends[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`binds[].listeners[].routes[].backends[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`binds[].listeners[].routes[].backends[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -1919,6 +1923,7 @@
 |`policies[].policy.ai.overrides.*`|any||
 |`policies[].policy.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`policies[].policy.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`policies[].policy.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`policies[].policy.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`policies[].policy.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`policies[].policy.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -2534,6 +2539,7 @@
 |`backends[].ai.policies.ai.overrides.*`|any||
 |`backends[].ai.policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`backends[].ai.policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`backends[].ai.policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`backends[].ai.policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`backends[].ai.policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`backends[].ai.policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -2744,6 +2750,7 @@
 |`backends[].ai.groups[].providers[].policies.ai.overrides.*`|any||
 |`backends[].ai.groups[].providers[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`backends[].ai.groups[].providers[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`backends[].ai.groups[].providers[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`backends[].ai.groups[].providers[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`backends[].ai.groups[].providers[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`backends[].ai.groups[].providers[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -2914,6 +2921,7 @@
 |`backends[].policies.ai.overrides.*`|any||
 |`backends[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`backends[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`backends[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`backends[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`backends[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`backends[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -3072,6 +3080,7 @@
 |`routeGroups[].routes[].policies.ai.overrides.*`|any||
 |`routeGroups[].routes[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routeGroups[].routes[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routeGroups[].routes[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routeGroups[].routes[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routeGroups[].routes[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routeGroups[].routes[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -3687,6 +3696,7 @@
 |`routeGroups[].routes[].backends[].ai.policies.ai.overrides.*`|any||
 |`routeGroups[].routes[].backends[].ai.policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routeGroups[].routes[].backends[].ai.policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routeGroups[].routes[].backends[].ai.policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routeGroups[].routes[].backends[].ai.policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routeGroups[].routes[].backends[].ai.policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routeGroups[].routes[].backends[].ai.policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -3897,6 +3907,7 @@
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.overrides.*`|any||
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routeGroups[].routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -4069,6 +4080,7 @@
 |`routeGroups[].routes[].backends[].policies.ai.overrides.*`|any||
 |`routeGroups[].routes[].backends[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routeGroups[].routes[].backends[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routeGroups[].routes[].backends[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routeGroups[].routes[].backends[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routeGroups[].routes[].backends[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routeGroups[].routes[].backends[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -4718,6 +4730,7 @@
 |`routes[].policies.ai.overrides.*`|any||
 |`routes[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routes[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routes[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routes[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routes[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routes[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -5333,6 +5346,7 @@
 |`routes[].backends[].ai.policies.ai.overrides.*`|any||
 |`routes[].backends[].ai.policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routes[].backends[].ai.policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routes[].backends[].ai.policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routes[].backends[].ai.policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routes[].backends[].ai.policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routes[].backends[].ai.policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -5543,6 +5557,7 @@
 |`routes[].backends[].ai.groups[].providers[].policies.ai.overrides.*`|any||
 |`routes[].backends[].ai.groups[].providers[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routes[].backends[].ai.groups[].providers[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routes[].backends[].ai.groups[].providers[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routes[].backends[].ai.groups[].providers[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routes[].backends[].ai.groups[].providers[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -5715,6 +5730,7 @@
 |`routes[].backends[].policies.ai.overrides.*`|any||
 |`routes[].backends[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`routes[].backends[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`routes[].backends[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`routes[].backends[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`routes[].backends[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`routes[].backends[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -6464,6 +6480,7 @@
 |`mcp.policies.ai.overrides.*`|any||
 |`mcp.policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`mcp.policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`mcp.policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`mcp.policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`mcp.policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`mcp.policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|
@@ -6997,6 +7014,7 @@
 |`mcp.endpoints[].policies.ai.overrides.*`|any||
 |`mcp.endpoints[].policies.ai.transformations`|object|Request body values computed from CEL expressions.|
 |`mcp.endpoints[].policies.ai.finalTransformations`|object|Request body values computed from CEL expressions.<br>These are applied after conversion to the provider's request format.|
+|`mcp.endpoints[].policies.ai.flattenMantleNamespaceTools`|boolean|Flatten namespaced functions on native Responses requests to Bedrock Mantle.<br>Defaults to false.|
 |`mcp.endpoints[].policies.ai.prompts`|object|Messages to add before or after the client prompt.|
 |`mcp.endpoints[].policies.ai.prompts.append`|[]object|Messages appended to the end of each chat request.|
 |`mcp.endpoints[].policies.ai.prompts.append[].role`|string|Message role, such as "system", "user", or "assistant".|

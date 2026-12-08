@@ -1875,7 +1875,13 @@ mod responses {
 			for provider in *providers {
 				test_streaming(provider, &path, |response, reporter| match *provider {
 					RESPONSES_TO_RESPONSES => response.map(|body| {
-						conversion::responses::passthrough_stream(body, BUFFER_LIMIT, reporter, LOG_CONTENT)
+						conversion::responses::passthrough_stream(
+							body,
+							BUFFER_LIMIT,
+							reporter,
+							LOG_CONTENT,
+							None,
+						)
 					}),
 					RESPONSES_TO_DETECT => types::detect::passthrough_stream(reporter, response),
 					RESPONSES_TO_MESSAGES => response.map(|body| {

@@ -6,7 +6,7 @@ pub mod from_responses {
 	use types::completions::typed as completions;
 	use types::responses::typed as responses;
 
-	use crate::{AIError, json, types};
+	use crate::{AIError, types};
 
 	pub struct TranslatedRequest {
 		pub request: completions::Request,
@@ -20,10 +20,8 @@ pub mod from_responses {
 	}
 
 	pub fn translate_request(req: &types::responses::Request) -> Result<TranslatedRequest, AIError> {
-		let mut typed = json::convert::<_, responses::CreateResponse>(req)
-			.map_err(|err| AIError::RequestParsing(crate::InputFormat::Responses, err))?;
-		let namespaces =
-			crate::conversion::namespace_tools::NamespaceToolMap::rewrite_request(&mut typed)?;
+		let (typed, namespaces) =
+			crate::conversion::namespace_tools::NamespaceToolMap::convert_and_rewrite(req)?;
 		Ok(TranslatedRequest {
 			request: translate_internal(typed)?,
 			namespaces,

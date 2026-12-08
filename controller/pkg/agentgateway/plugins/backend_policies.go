@@ -871,7 +871,9 @@ func translateBackendAI(ctx PolicyCtx, agwPolicy *agentgateway.AgentgatewayPolic
 	var errs []error
 	aiSpec := agwPolicy.Spec.Backend.AI
 
-	translatedAIPolicy := &api.BackendPolicySpec_Ai{}
+	translatedAIPolicy := &api.BackendPolicySpec_Ai{
+		FlattenMantleNamespaceTools: aiSpec.FlattenMantleNamespaceTools,
+	}
 	if aiSpec.PromptEnrichment != nil {
 		translatedAIPolicy.Prompts = processPromptEnrichment(aiSpec.PromptEnrichment)
 	}

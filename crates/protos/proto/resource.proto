@@ -1705,6 +1705,8 @@ message BackendPolicySpec {
     // The special "*" wildcard matches any path.
     // If empty or no route matches, the implementation defaults to COMPLETIONS behavior.
     map<string, RouteType> routes = 7;
+    // Flatten namespaced functions on native Responses requests to Bedrock Mantle.
+    optional bool flatten_mantle_namespace_tools = 10;
   }
   message A2a {}
   message InferenceRouting {

@@ -570,6 +570,9 @@ impl LLMRequestPolicies {
 				.final_transformations
 				.clone()
 				.or_else(|| fallback.final_transformations.clone()),
+			flatten_mantle_namespace_tools: preferred
+				.flatten_mantle_namespace_tools
+				.or(fallback.flatten_mantle_namespace_tools),
 			prompts: preferred
 				.prompts
 				.clone()
@@ -4670,6 +4673,7 @@ mod tests {
 
 		let routes_policy = BackendTrafficPolicy::AI(Arc::new(llm::Policy {
 			routes,
+			flatten_mantle_namespace_tools: Some(true),
 			..Default::default()
 		}));
 		let prompt_guard_policy = BackendTrafficPolicy::AI(Arc::new(llm::Policy {
@@ -4702,6 +4706,7 @@ mod tests {
 			None,
 		);
 		let policy = policies.llm.expect("expected merged AI policy");
+		assert_eq!(policy.flatten_mantle_namespace_tools, Some(true));
 
 		assert!(
 			policy.prompt_guard.is_some(),
@@ -4722,6 +4727,7 @@ mod tests {
 		// attached policy (e.g. AgentgatewayPolicy.ai) with prompt guard and enrichment
 		let attached = BackendPolicies {
 			llm: Some(Arc::new(llm::Policy {
+				flatten_mantle_namespace_tools: Some(true),
 				prompt_guard: Some(PromptGuard {
 					streaming: Default::default(),
 					request: vec![RequestGuard {
@@ -4753,6 +4759,7 @@ mod tests {
 		routes.insert(strng::new("/v1/messages"), RouteType::Messages);
 		let provider = BackendPolicies {
 			llm: Some(Arc::new(llm::Policy {
+				flatten_mantle_namespace_tools: Some(false),
 				model_aliases: std::collections::HashMap::from([(
 					strng::new("fast"),
 					strng::new("gpt-4.1-nano"),
@@ -4764,6 +4771,7 @@ mod tests {
 		};
 
 		let effective = attached.merge(provider).llm.expect("expected AI policy");
+		assert_eq!(effective.flatten_mantle_namespace_tools, Some(false));
 		assert!(
 			effective.prompt_guard.is_some(),
 			"provider-level AI config must not disable the attached prompt guard"

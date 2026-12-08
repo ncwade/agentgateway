@@ -1,10 +1,12 @@
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Instant;
 
 use agent_core::strng::{self, Strng};
 use agent_http::Body;
 use serde::Deserialize;
 
+use super::namespace_tools::NamespaceToolMap;
 use crate::types::detect;
 use crate::{OutputMessage, OutputMessagePart, StreamingUsageGuard, parse, types};
 
@@ -24,12 +26,13 @@ pub fn passthrough_stream(
 	buffer_limit: usize,
 	mut log: StreamingUsageGuard,
 	log_content: crate::LogContentFields,
+	namespaces: Option<Arc<NamespaceToolMap>>,
 ) -> Body {
 	let mut saw_token = false;
 	let mut last_token_at: Option<Instant> = None;
 	let mut completion = log_content.completion.then(String::new);
 	let mut tool_calls = log_content.tool_calls.then(BTreeMap::new);
-	parse::sse::json_passthrough::<StreamResponse>(b, buffer_limit, move |event| {
+	let mut observe = move |event: Option<anyhow::Result<StreamResponse>>| {
 		let Some(Ok(event)) = event else {
 			// Stream ended ([DONE]): flush completion if not already set via ResponseCompleted
 			if event.is_none() {
@@ -144,7 +147,50 @@ pub fn passthrough_stream(
 			},
 			_ => {},
 		}
-	})
+	};
+	let Some(namespaces) = namespaces else {
+		return parse::sse::json_passthrough(b, buffer_limit, observe);
+	};
+	parse::transform::parser(
+		b,
+		parse::sse::WholeEvents(parse::sse_decoder::SseDecoder::new(buffer_limit)),
+		tokio_util::codec::BytesCodec::new(),
+		move |evt| {
+			let parse::transform::TransformEvent::Item(data) = evt else {
+				return None;
+			};
+			if data.as_ref() == b"[DONE]" {
+				observe(None);
+				return Some(parse::encode_sse_event("", data));
+			}
+			let Ok(mut event) = serde_json::from_slice::<serde_json::Value>(&data) else {
+				observe(Some(Err(anyhow::anyhow!("invalid JSON in SSE event"))));
+				return Some(parse::encode_sse_event("", data));
+			};
+			// Restore item events before observing so tool_calls log <ns>__<name>, while observing
+			// response.* before WireTools::restore so omitted namespace descriptions don't break Typed.
+			let is_item_done = event["type"] == "response.output_item.done";
+			let mut changed = false;
+			if is_item_done {
+				changed = namespaces.restore_wire_event(&mut event);
+			}
+			observe(Some(
+				StreamResponse::deserialize(&event).map_err(Into::into),
+			));
+			if !is_item_done {
+				changed = namespaces.restore_wire_event(&mut event);
+			}
+			let payload = if changed {
+				serde_json::to_vec(&event).map(Into::into).unwrap_or(data)
+			} else {
+				data
+			};
+			Some(parse::encode_sse_event(
+				event["type"].as_str().unwrap_or(""),
+				payload,
+			))
+		},
+	)
 }
 
 pub(crate) fn record_provider_response(

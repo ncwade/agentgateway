@@ -301,7 +301,7 @@ pub enum ProviderState {
 		tool_names: Arc<conversion::bedrock::BedrockToolNameMap>,
 		namespaces: Arc<conversion::namespace_tools::NamespaceToolMap>,
 	},
-	OpenAICompletions {
+	OpenAINamespaces {
 		namespaces: Arc<conversion::namespace_tools::NamespaceToolMap>,
 	},
 	VertexGemini,

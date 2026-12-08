@@ -1523,6 +1523,11 @@ func (in *BackendAI) DeepCopyInto(out *BackendAI) {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}
 	}
+	if in.FlattenMantleNamespaceTools != nil {
+		in, out := &in.FlattenMantleNamespaceTools, &out.FlattenMantleNamespaceTools
+		*out = new(bool)
+		**out = **in
+	}
 	if in.ModelAliases != nil {
 		in, out := &in.ModelAliases, &out.ModelAliases
 		*out = make(map[string]string, len(*in))

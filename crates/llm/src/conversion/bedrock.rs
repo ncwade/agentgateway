@@ -2728,10 +2728,8 @@ pub mod from_responses {
 		prompt_caching: Option<&crate::PromptCachingConfig>,
 		catalog: crate::model_catalog::Catalog<'_>,
 	) -> Result<super::BedrockRequest, AIError> {
-		let mut typed = json::convert::<_, responses::CreateResponse>(req)
-			.map_err(|err| AIError::RequestParsing(crate::InputFormat::Responses, err))?;
-		let namespaces =
-			crate::conversion::namespace_tools::NamespaceToolMap::rewrite_request(&mut typed)?;
+		let (typed, namespaces) =
+			crate::conversion::namespace_tools::NamespaceToolMap::convert_and_rewrite(req)?;
 		let explicit_thinking_budget = extract_responses_thinking_budget_tokens(req);
 		let model_id = typed.model.clone().unwrap_or_default();
 		let (xlated, tool_name_map) = translate_internal(

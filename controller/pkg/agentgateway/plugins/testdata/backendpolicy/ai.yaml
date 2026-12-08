@@ -16,6 +16,7 @@ spec:
           - "true"
   backend:
     ai:
+      flattenMantleNamespaceTools: true
       overrides:
       - field: model
         value: gpt-4
@@ -164,6 +165,7 @@ output:
           finalTransformations:
             max_tokens: "1024"
             unsupported_provider_field: "null"
+          flattenMantleNamespaceTools: true
           modelAliases:
             fast: amazon.nova-micro-v1:0
             smart: anthropic.claude-3-5-sonnet-20241022-v2:0

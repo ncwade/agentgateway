@@ -190,6 +190,10 @@ pub struct Policy {
 	/// These are applied after conversion to the provider's request format.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub final_transformations: Option<HashMap<String, Arc<cel::Expression>>>,
+	/// Flatten namespaced functions on native Responses requests to Bedrock Mantle.
+	/// Defaults to false.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub flatten_mantle_namespace_tools: Option<bool>,
 	/// Messages to add before or after the client prompt.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub prompts: Option<PromptEnrichment>,

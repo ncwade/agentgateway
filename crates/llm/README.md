@@ -84,6 +84,16 @@ present.
 
 ### Bedrock
 
+**`flattenMantleNamespaceTools`** (default `false`): on a dedicated route to `bedrock-mantle.<region>.api.aws` or a Mantle PrivateLink endpoint, flattens namespaced function declarations and call history after `finalTransformations`, and restores tool identities on buffered and streamed create responses. Rejects declarations exceeding the body buffer limit; custom/deferred namespace tools, `allowed_tools` choices, and later stored-response retrieval are outside this mode. In Kubernetes, attach an `AgentgatewayPolicy` to the dedicated `HTTPRoute`.
+
+```yaml
+policies:
+  ai:
+    routes:
+      /v1/responses: responses
+    flattenMantleNamespaceTools: true
+```
+
 **`vendor_extensions.thinking_budget_tokens`**: enables Anthropic thinking with the given budget.
 
 ```json

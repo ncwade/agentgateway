@@ -5177,6 +5177,7 @@ async fn convert_llm_config(
 			overrides: model_config.overrides.clone(),
 			transformations: model_config.transformation.clone(),
 			final_transformations: model_config.final_transformation.clone(),
+			flatten_mantle_namespace_tools: None,
 			prompt_guard,
 			prompts: None,
 			model_aliases: Default::default(),

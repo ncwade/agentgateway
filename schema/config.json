@@ -5589,6 +5589,13 @@
             "$ref": "#/$defs/Expression"
           }
         },
+        "flattenMantleNamespaceTools": {
+          "description": "Flatten namespaced functions on native Responses requests to Bedrock Mantle.\nDefaults to false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "prompts": {
           "description": "Messages to add before or after the client prompt.",
           "anyOf": [

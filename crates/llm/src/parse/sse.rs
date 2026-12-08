@@ -167,7 +167,7 @@ fn passthrough_json<F: DeserializeOwned>(frame: SseFrame) -> Option<anyhow::Resu
 }
 
 /// Fails on an oversized event, since a translated stream that skipped one would be wrong.
-struct WholeEvents(SseDecoder);
+pub(crate) struct WholeEvents(pub(crate) SseDecoder);
 
 impl Decoder for WholeEvents {
 	type Item = Bytes;

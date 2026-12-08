@@ -129,6 +129,11 @@ spec:
                         x-kubernetes-list-map-keys:
                         - field
                         x-kubernetes-list-type: map
+                      flattenMantleNamespaceTools:
+                        description: |-
+                          Flattens namespaced functions on native Responses requests to Bedrock Mantle.
+                          Defaults to false. Attach the policy to an HTTPRoute to scope it to that route.
+                        type: boolean
                       modelAliases:
                         additionalProperties:
                           type: string
@@ -5562,9 +5567,10 @@ spec:
                     type: object
                     x-kubernetes-validations:
                     - message: at least one of the fields in [defaults finalTransformations
-                        modelAliases overrides prompt promptCaching promptGuard routes
-                        transformations] must be set
-                      rule: '[has(self.defaults),has(self.finalTransformations),has(self.modelAliases),has(self.overrides),has(self.prompt),has(self.promptCaching),has(self.promptGuard),has(self.routes),has(self.transformations)].filter(x,x==true).size()
+                        flattenMantleNamespaceTools modelAliases overrides prompt
+                        promptCaching promptGuard routes transformations] must be
+                        set
+                      rule: '[has(self.defaults),has(self.finalTransformations),has(self.flattenMantleNamespaceTools),has(self.modelAliases),has(self.overrides),has(self.prompt),has(self.promptCaching),has(self.promptGuard),has(self.routes),has(self.transformations)].filter(x,x==true).size()
                         >= 1'
                   auth:
                     description: Settings for managing authentication to the backend

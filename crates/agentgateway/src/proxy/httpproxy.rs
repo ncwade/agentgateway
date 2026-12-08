@@ -2588,6 +2588,7 @@ async fn process_llm_request(
 			llm.tokenize,
 			log,
 			catalog,
+			llm.host_override.is_some(),
 		))
 		.await
 		.map_err(ProxyError::AIRequest)?,

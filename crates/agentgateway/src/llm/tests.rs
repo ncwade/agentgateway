@@ -216,7 +216,7 @@ async fn bedrock_chat_cache_convention_follows_upstream_format() {
 			},
 			InputFormat::Responses => {
 				provider
-					.process_responses_request(&backend_info, None, req, false, &mut None, None)
+					.process_responses_request(&backend_info, None, req, false, &mut None, None, false)
 					.await
 			},
 			InputFormat::Messages => {
@@ -954,7 +954,7 @@ async fn openai_inline_moderation_injected_for_responses() {
 		upstream_route_type,
 		..
 	} = provider
-		.process_responses_request(&backend_info, None, req, false, &mut None, None)
+		.process_responses_request(&backend_info, None, req, false, &mut None, None, false)
 		.await
 		.expect("OpenAI responses request should process")
 	else {
@@ -4485,6 +4485,267 @@ async fn messages_passthrough_stream_captures_tool_calls() {
 	);
 }
 
+async fn send_mantle_req(
+	prov: &AIProvider,
+	tgt: &Target,
+	pol: Option<&Policy>,
+	body: &Value,
+	lim: Option<usize>,
+	cat: Option<&dyn agent_llm::model_catalog::ModelCatalogHandle>,
+	host_override: bool,
+) -> Result<(Value, LLMRequest, RouteType, Request), AIError> {
+	let mut backend = openai_test_backend_info();
+	backend.call_target = tgt.clone();
+	let mut req = ::http::Request::builder()
+		.uri(format!("https://{tgt}/v1/responses"))
+		.body(Body::from(body.to_string()))
+		.unwrap();
+	if let Some(l) = lim {
+		req.extensions_mut().insert(http::BufferLimit::new(l));
+	}
+	let RequestResult::Success {
+		request,
+		llm_request,
+		upstream_route_type,
+	} = prov
+		.process_responses_request(&backend, pol, req, false, &mut None, cat, host_override)
+		.await?
+	else {
+		panic!("expected RequestResult::Success")
+	};
+	let (parts, body) = request.into_parts();
+	let bytes = body.collect().await.unwrap().to_bytes();
+	let json = serde_json::from_slice::<Value>(&bytes).unwrap();
+	let req = Request::from_parts(parts, Body::from(bytes));
+	Ok((json, llm_request, upstream_route_type, req))
+}
+
+#[tokio::test]
+async fn mantle_namespace_endpoint_and_routing() {
+	use bedrock::BedrockEndpointPreference::{MantleOnly, MantlePreferred, RuntimePreferred};
+	let (mantle, runtime) = (
+		"bedrock-mantle.us-east-1.api.aws",
+		"bedrock-runtime.us-east-1.amazonaws.com",
+	);
+	let vpce = "vpce-123-abc.bedrock-mantle.us-east-1.vpce.amazonaws.com";
+	let zonal = "vpce-123-abc.us-east-1a.bedrock-mantle.us-east-1.vpce.amazonaws.com";
+	for (h, ok) in [
+		(mantle, true),
+		(vpce, true),
+		(zonal, true),
+		("BEDROCK-MANTLE.us-east-1.api.aws.", true),
+		(runtime, false),
+		("bedrock-mantle.example.us-east-1.api.aws", false),
+		(
+			"vpce-123-abc.bedrock-runtime.us-east-1.vpce.amazonaws.com",
+			false,
+		),
+		(
+			"vpce-123-abc.a.b.bedrock-mantle.us-east-1.vpce.amazonaws.com",
+			false,
+		),
+		(
+			"vpce-123-abc.bedrock-mantle.us-east-1.vpce.amazonaws.com.example",
+			false,
+		),
+	] {
+		assert_eq!(is_bedrock_mantle(&Target::from((h, 443))), ok, "{h}");
+	}
+	let cat = crate::llm::catalog::ModelCatalog::from_json(
+		r#"{"providers":{"aws.bedrock":{"models":{"openai.mantle-model":{"tags":["mantle","openai_responses"]},"openai.runtime-model":{"tags":["runtime","openai_responses"]}}}}}"#,
+	);
+	let pol = Policy {
+		flatten_mantle_namespace_tools: Some(true),
+		..Default::default()
+	};
+	for (pref, model, ovr, final_host) in [
+		(RuntimePreferred, "openai.mantle-model", None, mantle),
+		(MantlePreferred, "openai.runtime-model", None, runtime),
+		(MantleOnly, "openai.mantle-model", Some(runtime), runtime),
+		(MantleOnly, "openai.mantle-model", Some(vpce), vpce),
+		(MantleOnly, "openai.mantle-model", Some(zonal), zonal),
+	] {
+		let cfg = bedrock::Provider {
+			model_override: None,
+			region: strng::new("us-east-1"),
+			guardrail_identifier: None,
+			guardrail_version: None,
+			endpoint_preference: pref,
+		};
+		let prov = AIProvider::Bedrock(BedrockProvider::new(cfg));
+		let mut tgt = ovr.map_or_else(
+			|| prov.default_connector_target(RouteType::Responses).unwrap(),
+			|h| Target::from((h, 443)),
+		);
+		let payload = json!({"model": model, "input": "hi", "tools": [{"type": "namespace", "name": "docs", "description": "", "tools": [{"type": "function", "name": "search"}]}]});
+		let (body, llm_request, route, mut request) = send_mantle_req(
+			&prov,
+			&tgt,
+			Some(&pol),
+			&payload,
+			None,
+			Some(cat.as_handle()),
+			ovr.is_some(),
+		)
+		.await
+		.unwrap();
+		prov
+			.setup_request(
+				&mut request,
+				route,
+				Some(&llm_request),
+				None,
+				None,
+				ovr.is_some(),
+				Some(&mut tgt),
+				Some(cat.as_handle()),
+			)
+			.unwrap();
+		assert_eq!(tgt, Target::from((final_host, 443)));
+		let flat = final_host != runtime;
+		assert_eq!(namespace_tool_map(&llm_request).is_some(), flat);
+		assert_eq!(
+			body["tools"][0][if flat { "name" } else { "type" }],
+			if flat { "docs__search" } else { "namespace" }
+		);
+	}
+}
+
+#[tokio::test]
+async fn mantle_namespace_round_trip_and_limits() {
+	let prov = custom_provider(custom::ProviderFormat::Responses);
+	let tgt = Target::from(("bedrock-mantle.us-east-1.api.aws", 443));
+	let pol = |f, ft| Policy {
+		flatten_mantle_namespace_tools: f,
+		final_transformations: ft,
+		..Default::default()
+	};
+	let orig: Value = serde_json::from_str(r#"{"model":"gpt-oss","reasoning":{"effort":"low"},"tools":[{"type":"function","name":"shell","unknown":true},{"type":"namespace","name":"mcp__docs","description":"Documentation tools","tools":[{"type":"function","name":"search_docs","strict":false,"description":"Search documentation","unknown":true},{"type":"function","name":"read_doc"}]},{"type":"namespace","name":"bare","tools":[{"type":"function","name":"ping"}]},{"type":"function","name":"other"}],"tool_choice":{"type":"function","name":"search_docs"},"input":[{"type":"function_call","namespace":"mcp__docs","name":"search_docs","call_id":"call_1","arguments":"{}"},{"type":"function_call_output","call_id":"call_1","output":"docs"},{"type":"reasoning","encrypted_content":"opaque","unknown":true}]}"#).unwrap();
+	let off = pol(Some(false), None);
+	for p in [None, Some(&off)] {
+		let (fwd, llm, ..) = send_mantle_req(&prov, &tgt, p, &orig, None, None, true)
+			.await
+			.unwrap();
+		assert_eq!(fwd, orig);
+		assert!(namespace_tool_map(&llm).is_none());
+	}
+
+	let on = pol(Some(true), None);
+	let members: Vec<_> = (0..16)
+		.map(|i| json!({"type": "function", "name": format!("tool_{i}")}))
+		.collect();
+	let big = json!({"model": "gpt-oss", "input": "hi", "stream": true, "tools": [{"type": "namespace", "name": "docs", "description": "a".repeat(160), "tools": members}]});
+	assert!(big.to_string().len() < 2048);
+	assert!(matches!(
+		send_mantle_req(&prov, &tgt, Some(&on), &big, Some(2048), None, true).await,
+		Err(AIError::RequestTooLarge)
+	));
+	let (_, big_llm, ..) = send_mantle_req(&prov, &tgt, Some(&on), &big, Some(4096), None, true)
+		.await
+		.unwrap();
+	let stream_err = conversion::responses::passthrough_stream(
+		Body::from(format!("data: {big}\n\n")),
+		64,
+		agent_llm::StreamingUsageGuard::default(),
+		llm::LogContentFields::default(),
+		namespace_tool_map(&big_llm).cloned(),
+	);
+	assert!(stream_err.collect().await.is_err());
+
+	let ft = HashMap::from([(
+		"tools".to_owned(),
+		Arc::new(crate::cel::Expression::new_strict(orig["tools"].to_string()).unwrap()),
+	)]);
+	let p_ft = pol(Some(true), Some(ft));
+	let mut input = orig.clone();
+	input["tools"] =
+		json!([{"type": "namespace", "name": "old", "tools": [{"type": "function", "name": "read"}]}]);
+	let (fwd, llm, ..) = send_mantle_req(&prov, &tgt, Some(&p_ft), &input, None, None, true)
+		.await
+		.unwrap();
+	let alias = "mcp__docs__search_docs";
+	let mut expected_fwd = orig.clone();
+	expected_fwd["tools"] = json!([
+		orig["tools"][0],
+		{"type": "function", "name": alias, "strict": false, "description": "Documentation tools\n\nSearch documentation", "unknown": true},
+		{"type": "function", "name": "mcp__docs__read_doc", "description": "Documentation tools"},
+		{"type": "function", "name": "bare__ping"},
+		orig["tools"][3],
+	]);
+	expected_fwd["tool_choice"]["name"] = alias.into();
+	expected_fwd["input"][0] =
+		json!({"type": "function_call", "name": alias, "call_id": "call_1", "arguments": "{}"});
+	assert_eq!(fwd, expected_fwd);
+
+	let call = json!({"type": "function_call", "id": "fc_2", "call_id": "call_2", "status": "completed", "name": alias, "arguments": "{}"});
+	let resp = json!({"id": "resp_2", "object": "response", "created_at": 123, "model": "gpt-oss", "status": "completed", "output": [call], "tools": fwd["tools"], "tool_choice": fwd["tool_choice"]});
+	let mut restored = resp.clone();
+	restored["tools"] = orig["tools"].clone();
+	restored["tool_choice"] = orig["tool_choice"].clone();
+	restored["output"][0]["namespace"] = "mcp__docs".into();
+	restored["output"][0]["name"] = "search_docs".into();
+
+	let buf = prov
+		.translate_chat_or_detect_response(&llm, &Bytes::from(resp.to_string()), None)
+		.unwrap();
+	let buf: Value = serde_json::from_slice(&buf.serialize().unwrap()).unwrap();
+	assert_eq!(buf, restored);
+	let replay = json!({"model": buf["model"], "input": buf["output"], "tools": buf["tools"], "tool_choice": buf["tool_choice"]});
+	assert_eq!(
+		send_mantle_req(&prov, &tgt, Some(&p_ft), &replay, None, None, true)
+			.await
+			.unwrap()
+			.0["input"][0],
+		call
+	);
+
+	let wire = |r: &Value| {
+		let c = &r["output"][0];
+		let (mut cr, mut q) = (r.clone(), r.clone());
+		(cr["output"], cr["status"], q["output"], q["status"]) =
+			(json!([]), "in_progress".into(), json!([]), "queued".into());
+		[
+			json!({"type": "response.created", "sequence_number": 0, "response": cr}),
+			json!({"type": "response.queued", "sequence_number": 1, "response": q}),
+			json!({"type": "response.output_item.added", "sequence_number": 2, "output_index": 0, "item": c}),
+			json!({"type": "response.function_call_arguments.delta", "sequence_number": 3, "item_id": "fc_2", "output_index": 0, "delta": "{}"}),
+			json!({"type": "response.function_call_arguments.done", "sequence_number": 4, "item_id": "fc_2", "output_index": 0, "name": c["name"], "arguments": "{}"}),
+			json!({"type": "response.output_item.done", "sequence_number": 5, "output_index": 0, "item": c}),
+			json!({"type": "response.completed", "sequence_number": 6, "response": r}),
+		]
+		.iter()
+		.map(|e| format!("event: {}\ndata: {e}\n\n", e["type"].as_str().unwrap()))
+		.collect::<String>()
+			+ "data: [DONE]\n\n"
+	};
+	let frames = wire(&resp)
+		.as_bytes()
+		.chunks(31)
+		.map(|c| Ok::<_, std::io::Error>(Bytes::copy_from_slice(c)))
+		.collect::<Vec<_>>();
+	let log = AsyncLog::default();
+	log.store(Some(LLMInfo::new(Default::default(), Default::default())));
+	let logger = AmendOnDrop::new(log.clone(), LLMResponsePolicies::default(), None, None).into_llm();
+	let stream = conversion::responses::passthrough_stream(
+		Body::from(agent_http::RawBody::from_stream(
+			futures_util::stream::iter(frames),
+		)),
+		1024 * 1024,
+		logger,
+		llm::LogContentFields {
+			tool_calls: true,
+			..Default::default()
+		},
+		namespace_tool_map(&llm).cloned(),
+	);
+	assert_eq!(stream.collect().await.unwrap().to_bytes(), wire(&restored));
+	let logged = log.take().unwrap();
+	assert_eq!(logged.response.response_id.as_deref(), Some("resp_2"));
+	let out = logged.response.output_messages.unwrap();
+	assert_eq!(out[0].finish_reason.as_deref(), Some("completed"));
+	assert_eq!(out[0].tool_calls()[0].name.as_str(), alias);
+}
+
 #[tokio::test]
 async fn responses_passthrough_stream_captures_completion_and_tool_calls() {
 	let input_path = fixture_path("response/responses/stream.json");
@@ -4514,6 +4775,7 @@ async fn responses_passthrough_stream_captures_completion_and_tool_calls() {
 			completion: true,
 			tool_calls: true,
 		},
+		None,
 	);
 	let _ = body.collect().await.unwrap();
 	let info = log2
@@ -4571,6 +4833,7 @@ data: [DONE]
 		buffer_limit,
 		logger,
 		llm::LogContentFields::default(),
+		None,
 	);
 	let output = body.collect().await.unwrap().to_bytes();
 	let text = String::from_utf8(output.to_vec()).expect("stream should be valid UTF-8");
@@ -4605,6 +4868,7 @@ async fn responses_passthrough_stream_skips_completion_when_disabled() {
 		buffer_limit,
 		logger,
 		llm::LogContentFields::default(),
+		None,
 	);
 	let _ = body.collect().await.unwrap();
 	let info = log2

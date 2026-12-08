@@ -1234,6 +1234,7 @@ fn convert_backend_ai_policy(
 					.collect::<Result<_, _>>()?,
 			)
 		},
+		flatten_mantle_namespace_tools: ai.flatten_mantle_namespace_tools,
 		prompts: ai.prompts.as_ref().map(convert_prompt_enrichment),
 		model_aliases: ai
 			.model_aliases
@@ -5777,6 +5778,7 @@ mod tests {
 				final_transformations: vec![("max_tokens".to_string(), "80".to_string())]
 					.into_iter()
 					.collect(),
+				flatten_mantle_namespace_tools: Some(true),
 				prompt_guard: None,
 				prompts: None,
 				model_aliases: Default::default(),
@@ -5805,6 +5807,7 @@ mod tests {
 		let policy = backend_policy_from_proto(&spec, &mut Diagnostics::default())?;
 
 		if let BackendTrafficPolicy::AI(ai_policy) = policy {
+			assert_eq!(ai_policy.flatten_mantle_namespace_tools, Some(true));
 			let defaults = ai_policy.defaults.as_ref().expect("defaults should be set");
 			let overrides = ai_policy
 				.overrides
